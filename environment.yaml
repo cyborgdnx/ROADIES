@@ -1,0 +1,61 @@
+# Conda / Mamba environment for the ROADIES / ROADIES_XP Nextflow pipeline
+#
+# Create manually with:
+#   mamba env create -f environment.yaml
+# Or let Nextflow manage it automatically via:
+#   nextflow run main.nf -profile conda   (or -profile mamba)
+#
+# Notes:
+# - Provides runtime libraries and a build toolchain. Environment creation does
+#   not fetch or compile the source-built tools listed below.
+# - Includes bioconda::pasta=1.9.3 (provides run_pasta.py and run_seqtools.py)
+#   so PASTA works inside a clean Nextflow conda env without manual git cloning.
+# - Still built from source if used: C++ sampler (workflow/scripts/sampling),
+#   TWILIGHT (placement/GPU MSA), and optional CUDA MLIPPER (GPU placement).
+# - GPU KegAlign (kegalign=0.1.2.8) pins python=3.12 and lastz=1.04.22, which
+#   conflict with python=3.11 and lastz=1.04.52 (lastz_40) here; keep it as a
+#   per-module conda env (see workflow/envs/kegalign.yaml).
+
+name: roadies
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  # Core Python & scientific/plotting stack (used by workflow/scripts/*.py)
+  - conda-forge::python=3.11
+  - conda-forge::numpy
+  - conda-forge::pandas
+  - conda-forge::matplotlib-base
+  - conda-forge::seaborn
+  - conda-forge::pyyaml
+  - conda-forge::biopython
+  - conda-forge::ete3=3.1.3
+
+  # Pairwise alignment (CPU: provides lastz_40)
+  - bioconda::lastz=1.04.52
+
+  # Let PASTA select compatible DendroPy and OpenJDK versions.
+  # Multiple sequence alignment (provides run_pasta.py, run_seqtools.py, mafft)
+  - bioconda::pasta=1.9.3
+  - conda-forge::mafft
+
+  # Gene tree inference (accurate / balanced / fast modes)
+  - bioconda::raxml-ng
+  - bioconda::fasttree>=2.1.11
+  - bioconda::mashtree=1.4.6
+
+  # Phylogenetic placement (ROADIES_XP)
+  - bioconda::epa-ng
+  - bioconda::gappa
+
+  # Species tree estimation (provides astral-pro3)
+  - bioconda::aster=1.19
+
+  # C++ toolchain & libraries (needed to build/run workflow/scripts/sampling
+  # and TWILIGHT without host sudo apt-get, matching test/roadies_env_test.sh)
+  - conda-forge::cmake
+  - conda-forge::make
+  - conda-forge::cxx-compiler
+  - conda-forge::libboost-devel
+  - conda-forge::zlib
+  - conda-forge::libstdcxx-ng
